@@ -1,0 +1,20 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//CampusFlow//Fictitious Demo//FR
+BEGIN:VEVENT
+UID:demo-cours-1@campusflow.example
+DTSTAMP:20261222T120000Z
+DTSTART;TZID=Europe/Paris:20270111T090000
+DTEND;TZID=Europe/Paris:20270111T103000
+SUMMARY:Introduction aux sciences
+LOCATION:Salle de démonstration A
+END:VEVENT
+BEGIN:VEVENT
+UID:demo-cours-2@campusflow.example
+DTSTAMP:20261222T120000Z
+DTSTART;TZID=Europe/Paris:20270111T100000
+DTEND;TZID=Europe/Paris:20270111T120000
+SUMMARY:Atelier fictif de méthode
+LOCATION:Salle de démonstration B
+END:VEVENT
+END:VCALENDAR
