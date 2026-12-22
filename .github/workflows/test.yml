@@ -1,0 +1,22 @@
+name: Tests
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --check core.js
+      - run: node --check app.js
+      - run: node --test
+      - name: Vérifier le démarrage hors ligne dans Chrome
+        run: |
+          google-chrome --headless --disable-gpu --disable-dev-shm-usage --dump-dom "file://$PWD/index.html" > "$RUNNER_TEMP/campusflow.html"
+          grep -F 'Aucun événement pour cette journée.' "$RUNNER_TEMP/campusflow.html"
+          grep -F 'Aucune échéance dans cette vue.' "$RUNNER_TEMP/campusflow.html"
