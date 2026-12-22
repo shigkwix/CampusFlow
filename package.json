@@ -1,0 +1,1 @@
+{"name":"campusflow-student-planner","version":"0.1.0","private":true,"description":"Agenda étudiant local et gestion des échéances, sans serveur ni dépendance","scripts":{"test":"node --test"},"engines":{"node":">=20"},"license":"MIT"}

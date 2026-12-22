@@ -1,0 +1,4 @@
+node_modules/
+*.log
+campusflow-*.json
+.DS_Store
