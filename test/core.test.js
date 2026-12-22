@@ -1,0 +1,17 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const C=require('../core.js');
+const wrap=(body)=>`BEGIN:VCALENDAR\r\nVERSION:2.0\r\n${body}\r\nEND:VCALENDAR`;
+const event=(body)=>`BEGIN:VEVENT\r\n${body}\r\nEND:VEVENT`;
+test('import UTC, texte échappé et ligne repliée',()=>{const r=C.parseICS(wrap(event('UID:abc\r\nDTSTART:20270109T090000Z\r\nDTEND:20270109T100000Z\r\nSUMMARY:TD\\, géo\r\n graphie\r\nLOCATION:Salle Démo A')));assert.equal(r.events.length,1);assert.equal(r.events[0].title,'TD, géographie');assert.equal(r.events[0].start,Date.UTC(2027,0,9,9));assert.equal(r.warnings.length,0);});
+test('Europe/Paris hiver et été',()=>{assert.equal(C.parseDate('20270109T090000',{TZID:'Europe/Paris'}),Date.UTC(2027,0,9,8));assert.equal(C.parseDate('20270709T090000',{TZID:'Europe/Paris'}),Date.UTC(2027,6,9,7));});
+test('date invalide et heure DST inexistante',()=>{assert.throws(()=>C.parseDate('20270230'));assert.throws(()=>C.parseDate('20270328T023000',{TZID:'Europe/Paris'}));});
+test('journée entière : fin exclusive',()=>{const {events}=C.parseICS(wrap(event('DTSTART;VALUE=DATE:20270109\r\nSUMMARY:Férié')));assert.equal(events[0].allDay,true);assert.equal(C.eventsOn(events,'2027-01-09').length,1);assert.equal(C.eventsOn(events,'2027-01-10').length,0);});
+test('annulations, événement invalide et récurrence',()=>{const r=C.parseICS(wrap([event('DTSTART:20270109T090000Z\r\nSTATUS:CANCELLED'),event('SUMMARY:Sans date'),event('UID:ok\r\nDTSTART:20270109T090000Z\r\nRRULE:FREQ=WEEKLY')].join('\r\n')));assert.equal(r.events.length,1);assert.equal(r.warnings.length,2);});
+test('pas de doublon après double import',()=>{const {events}=C.parseICS(wrap(event('UID:abc\r\nDTSTART:20270109T090000Z')));assert.equal(C.mergeEvents(events,events).length,1);});
+test('détection conflits et adjacence',()=>{const ev=(id,start,end,allDay=false)=>({id,start,end,allDay});const pairs=C.conflicts([ev('a',1,5),ev('b',2,3),ev('c',5,9),ev('d',2,8,true),ev('e',4,4)]);assert.deepEqual(pairs.map(p=>p.map(e=>e.id)),[['a','b']]);});
+test('ignore le contenu VALARM',()=>{const r=C.parseICS(wrap(event('DTSTART:20270109T090000Z\r\nSUMMARY:CM\r\nBEGIN:VALARM\r\nSUMMARY:Alarme\r\nEND:VALARM')));assert.equal(r.events[0].title,'CM');});
+test('sauvegardes invalides rejetées',()=>{assert.throws(()=>C.validState({events:[{id:'bad'}],tasks:[]}));assert.throws(()=>C.validState({events:[],tasks:[{id:'x'}]}));assert.deepEqual(C.validState({events:[],tasks:[]}),{events:[],tasks:[]});});
+test('fichier non calendrier refusé',()=>assert.throws(()=>C.parseICS('hello')));
+test('sauvegarde : échéance invalide ou timestamp hors limites',()=>{assert.throws(()=>C.validState({events:[],tasks:[{id:'a',title:'x',subject:'',due:'2027-02-31',done:false}]}));assert.throws(()=>C.validState({tasks:[],events:[{id:'a',title:'x',location:'',start:1e30,end:1e30,allDay:false}]}));});
+test('le calendrier fictif fourni contient deux événements et un conflit',()=>{const fs=require('node:fs');const path=require('node:path');const r=C.parseICS(fs.readFileSync(path.join(__dirname,'../examples/demo.ics'),'utf8'));assert.equal(r.events.length,2);assert.equal(r.warnings.length,0);assert.equal(C.conflicts(r.events).length,1);});
